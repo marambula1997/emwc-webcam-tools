@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist de turno del monitor webcam</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+  .sub { color: #666; margin-top: 0; }
+  label { display: flex; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid #eee; cursor: pointer; }
+  label input { margin-top: .3rem; }
+  label.done span { text-decoration: line-through; color: #999; }
+  .bar { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; margin: 1rem 0; }
+  .bar div { height: 100%; width: 0; background: #c0392b; transition: width .2s; }
+  button { padding: .5rem 1rem; border: 0; border-radius: 6px; background: #222; color: #fff; cursor: pointer; }
+  footer { margin-top: 2rem; font-size: .9rem; color: #666; }
+  footer a { color: #c0392b; }
+</style>
+</head>
+<body>
+<h1>Checklist de turno del monitor webcam</h1>
+<p class="sub">Marca cada tarea al completarla. El progreso se guarda solo en tu navegador.</p>
+
+<div class="bar"><div id="bar"></div></div>
+<div id="lista"></div>
+<p><button id="reset" type="button">Reiniciar checklist</button></p>
+
+<footer>
+  Checklist libre bajo licencia MIT. Versión completa y guía: <a href="https://elmonitorwc.com/checklist-turno-monitor-webcam/">elmonitorwc.com</a>.
+</footer>
+
+<script>
+const TAREAS = [
+  "Revisar que todos los computadores enciendan y tengan las actualizaciones al día.",
+  "Probar el internet de cada room: velocidad de subida y conexión por cable.",
+  "Revisar cámaras, enfoque, luces y audio en cada room.",
+  "Abrir OBS y confirmar escenas, resolución y calidad.",
+  "Abrir y probar los traductores.",
+  "Confirmar qué modelos llegan y si hay cambios de turno.",
+  "Revisar limpieza y orden de las rooms.",
+  "Fijar con cada modelo su meta del día o del bloque.",
+  "Confirmar que cada modelo se conectó a tiempo en todas sus plataformas.",
+  "Hacer rondas por las salas y apoyar las que están frías.",
+  "Sugerir dinámicas, temas y metas cortas cuando baje la actividad.",
+  "Revisar las métricas a mitad de turno: ingresos, privados y conexión.",
+  "Resolver de inmediato cualquier falla técnica.",
+  "Vigilar que se cumplan las reglas de cada plataforma.",
+  "Respetar y controlar las pausas acordadas.",
+  "Registrar novedades: retrasos, desconexiones, problemas técnicos o de actitud.",
+  "Registrar horas conectadas de cada modelo.",
+  "Anotar resultados frente a la meta del día.",
+  "Dar retroalimentación corta a cada modelo: qué funcionó y qué mejorar.",
+  "Reportar novedades a la gerencia.",
+  "Cerrar sesiones y dejar los equipos listos para el siguiente turno.",
+  "Dejar las rooms ordenadas y limpias."
+];
+
+const KEY = "checklist-turno-monitor";
+let estado = {};
+try { estado = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { estado = {}; }
+
+const lista = document.getElementById("lista");
+const bar = document.getElementById("bar");
+
+function actualizar() {
+  const hechas = TAREAS.filter((_, i) => estado[i]).length;
+  bar.style.width = (hechas / TAREAS.length * 100) + "%";
+}
+
+TAREAS.forEach((texto, i) => {
+  const label = document.createElement("label");
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.checked = !!estado[i];
+  const span = document.createElement("span");
+  span.textContent = texto;
+  if (cb.checked) label.classList.add("done");
+  cb.addEventListener("change", () => {
+    estado[i] = cb.checked;
+    label.classList.toggle("done", cb.checked);
+    try { localStorage.setItem(KEY, JSON.stringify(estado)); } catch (e) {}
+    actualizar();
+  });
+  label.append(cb, span);
+  lista.append(label);
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  estado = {};
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  document.querySelectorAll("#lista input").forEach(cb => cb.checked = false);
+  document.querySelectorAll("#lista label").forEach(l => l.classList.remove("done"));
+  actualizar();
+});
+
+actualizar();
+</script>
+</body>
+</html>

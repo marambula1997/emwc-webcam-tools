@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test de velocidad para modelos webcam</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.5rem; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+  .valor { font-size: 2rem; font-weight: bold; }
+  button { padding: .6rem 1.2rem; border: 0; border-radius: 6px; background: #c0392b; color: #fff; cursor: pointer; font-size: 1rem; }
+  button:disabled { background: #999; }
+  footer { margin-top: 2rem; font-size: .9rem; color: #666; }
+  footer a { color: #c0392b; }
+</style>
+</head>
+<body>
+<h1>Test de velocidad para modelos webcam</h1>
+<p>Mide la bajada y la subida de tu conexión. Para un stream estable suele hacer falta buena subida, por eso conviene revisarla.</p>
+
+<button id="iniciar" type="button">Iniciar test</button>
+<p id="estado"></p>
+
+<div class="card">Bajada: <span class="valor" id="bajada">—</span> Mbps</div>
+<div class="card">Subida: <span class="valor" id="subida">—</span> Mbps</div>
+
+<footer>
+  Código libre bajo licencia MIT. Los datos no se guardan. Guía completa: <a href="https://elmonitorwc.com/test-velocidad-modelo-webcam/">elmonitorwc.com</a>.
+</footer>
+
+<script>
+// Este test usa solo los archivos de esta misma carpeta:
+//   blob.bin  -> archivo de prueba para medir bajada
+//   up.php    -> recibe datos de subida y los descarta
+const UP_URL = "up.php";
+const DOWN_URL = "blob.bin";
+const UPLOAD_BYTES = 4 * 1024 * 1024;
+
+const btn = document.getElementById("iniciar");
+const estado = document.getElementById("estado");
+
+function mbps(bytes, ms) {
+  return ((bytes * 8) / (ms / 1000) / 1e6).toFixed(1);
+}
+
+async function medirBajada() {
+  const t0 = performance.now();
+  const res = await fetch(DOWN_URL + "?t=" + Date.now(), { cache: "no-store" });
+  const buf = await res.arrayBuffer();
+  const ms = performance.now() - t0;
+  return mbps(buf.byteLength, ms);
+}
+
+async function medirSubida() {
+  const datos = new Uint8Array(UPLOAD_BYTES);
+  const t0 = performance.now();
+  await fetch(UP_URL, { method: "POST", body: datos, cache: "no-store" });
+  const ms = performance.now() - t0;
+  return mbps(UPLOAD_BYTES, ms);
+}
+
+btn.addEventListener("click", async () => {
+  btn.disabled = true;
+  try {
+    estado.textContent = "Midiendo bajada...";
+    document.getElementById("bajada").textContent = await medirBajada();
+    estado.textContent = "Midiendo subida...";
+    document.getElementById("subida").textContent = await medirSubida();
+    estado.textContent = "Listo. Repite el test a distintas horas para ver tu promedio.";
+  } catch (e) {
+    estado.textContent = "No se pudo completar el test. Revisa que up.php y blob.bin estén en la misma carpeta y que el servidor acepte POST.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
